@@ -1,67 +1,35 @@
-# KVBA 安卓阅读器
+# KVBA 简报 · 安卓
 
-在手机上读加密的项目简报，也可给同一部手机上的 RSS 阅读器提供订阅。Android 8 及以上可用。源码、Gradle Wrapper、单元测试和设备测试都在本仓库，日常构建不需要桌面端或 GitHub 账号。
+离开电脑后，在手机上看项目有没有出错、哪些事等你决定，以及这一轮工作交付了什么。
 
-## 使用
+**直接在应用里读就可以。** 不用让手机连着电脑，也不用另装 RSS 阅读器。手机联网获取已发布的简报，断网时仍能阅读上次同步的内容。
 
-1. 在 KVBA 桌面端的「项目简报 → 获取 RSS」确认目标和预览，开启已授权的加密同步，显示配对码。只用虚构内容验证测试站。
-2. 手机首次配对时联网，扫码或手动输入。配对码包含密钥，请勿分享或提交到 Git。手机本地解密，断网时可读上次成功验证的缓存。
-3. 在「待确认」查看尚未解除的失败、风险和决策，在「进展」读同一轮工作安静 15 分钟后的成果汇总。单发和汇总由桌面生成，手机保留已读状态。
-4. 要后台更新，请点「开启订阅」。运行期间约每 5 分钟检查一次。系统通知默认关闭，可在「管理」开启。手机重启或应用更新后检查订阅状态。
-5. 如需另一款阅读器，点「获取 RSS → 复制地址」。使用本机账户，关闭云端代抓和订阅同步。地址带凭证，只在该手机回环接口有效。发布后手机不需要连电脑。
+## 第一次使用
 
-## 构建
+需要 Android 8 或更高版本，以及带「项目简报 → 获取 RSS」的 [KVBA 桌面端](https://github.com/InfiniteScope/Keep-Vibe-Brot-Away)。本仓库暂未发布安装包。如果你手头已有「KVBA 简报」APK，可以直接安装，也可以[从源码构建](docs/development.md#构建)。
 
-使用 JDK 17 或 21、Android SDK 36，设置 `JAVA_HOME` 和 `ANDROID_HOME`。以下命令从本仓库根目录执行。Linux 和 macOS 用 `./gradlew`。
+1. **在电脑上**打开「项目简报 → 获取 RSS」。按提示设置独立的 GitHub Pages 站点，检查要发布的项目别名和内容预览，再确认开启加密同步。
+2. **在手机上**打开「KVBA 简报」，点「扫码配对并开启订阅」，扫描电脑上显示的配对码。相机不可用时选择「输入配对码」。
+3. 看到项目名后点「刷新」。如果刚刚开启同步，可能需要等站点部署完成。列表为空时，也可能是这一轮还没有需要发送的内容。
 
-```powershell
-.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
-```
+## 该看哪一页
 
-调试包为 `app/build/outputs/apk/debug/app-debug.apk`。调试应用带 `.lab` 后缀，与正式配对隔离。CI 仅校验和构建调试包。发布前另行执行 `:app:assembleRelease` 并用本机独立密钥和 `apksigner` 签名。同签名覆盖安装才能保留配对。禁止提交密钥、口令、个人简报、APK 或签名配置。
+| 我想知道 | 打开 |
+| --- | --- |
+| 哪些事还需要我处理 | **待确认**。看过的失败仍在这里，复查通过后才移出 |
+| 这一轮做成了什么 | **进展**。同一轮安静 15 分钟后汇总一次，没有实质变化就不发 |
+| 哪些还没看过 | **未读**。阅读状态只保存在这台手机 |
+| 之前发生了什么 | **全部**。点开一条可看依据和下一步 |
 
-## 设备测试
+比如 Rust 测试和类型检查都失败了，手机会收到一条提醒。后来 Rust 测试通过，原提醒会更新为只剩类型检查待复查。
 
-仅在专用且空白的 Android 13 及以上模拟器执行。先将环境变量 `ANDROID_SERIAL` 设为该模拟器的序列号。
+## 更新和通知
 
-```powershell
-if ($env:ANDROID_SERIAL -notmatch '^emulator-\d+$') { throw '请指定测试模拟器' }
-.\gradlew.bat :app:installDebug :app:installDebugAndroidTest
-adb -s $env:ANDROID_SERIAL shell pm grant dev.kvba.reader.lab android.permission.POST_NOTIFICATIONS
-adb -s $env:ANDROID_SERIAL shell am instrument -w dev.kvba.reader.lab.test/dev.kvba.reader.NoticeChecks
-```
+- **想自动更新**，保持本机订阅开启。约每 5 分钟检查一次，省电模式和站点部署会造成延迟。手机重启或应用更新后请检查「开启订阅」。
+- **想收到提醒**，打开「管理 → 开启新简报通知」。待确认事项单独提醒，进展汇总静默显示。通知默认关闭。
+- **想用其他阅读器**，点「获取 RSS → 复制地址」，粘贴到这台手机上支持本地抓取的阅读器。请关闭云端代抓和订阅同步。
+- **一直没更新**，先手动刷新，再看桌面端是否已发布新版本。电脑关机后仍能读已发布的内容，生成新简报需要桌面端运行并联网。
 
-通知测试预期输出 `alerts=1 digests=1 silent=2 closed=1 cleared=true`。发布前还需分别验证同签名升级、首次配对、离线阅读和后台更新。
+## 隐私
 
-### 与桌面端联调
-
-只在测试加密格式、提醒修订或阅读行为时需要 `Keep-Vibe-Brot-Away`。下例假设两个仓库并排放置。可自行设置 `$desktop` 指向桌面仓库。桌面测试生成一个虚构配对码和十份密文。只将这些文件复制到 Android 测试资源目录。
-
-```powershell
-$desktop = (Resolve-Path ..\Keep-Vibe-Brot-Away).Path
-cargo test --manifest-path "$desktop/src-tauri/Cargo.toml" --locked --lib briefing::pages::tests::android_editions -- --ignored --exact
-if ($LASTEXITCODE) { throw '样本生成失败' }
-$fixtures = New-Item -ItemType Directory -Force -Path app/build/reader-fixture
-$names = @('example.code') + (1..10 | ForEach-Object { "example-$_.json" })
-foreach ($name in $names) {
-    Copy-Item -LiteralPath "$desktop/src-tauri/target/reader-fixture/$name" -Destination $fixtures.FullName -ErrorAction Stop
-}
-.\gradlew.bat :app:assembleDebugAndroidTest
-```
-
-先完成上面的设备准备，样本更新后重新安装测试 APK。样本仅打入 `androidTest`。执行 `clean` 会清除样本。该流程不连接 Pages，也不需要真实频道。
-
-```powershell
-if ($env:ANDROID_SERIAL -notmatch '^emulator-\d+$') { throw '请指定测试模拟器' }
-.\gradlew.bat :app:installDebug :app:installDebugAndroidTest
-adb -s $env:ANDROID_SERIAL shell am instrument -w -e editions yes dev.kvba.reader.lab.test/dev.kvba.reader.NoticeChecks
-```
-
-预期输出包含 `staleRefresh=blocked decrypted=10 retained=2 pending=1 regression=1 restored=2 mixed=1 rollback=blocked workflows=1 captured=21`。可用同批样本复跑。覆盖通知跳转、标题截断、已读保留、部分复查、再失败、恢复、加密版本回退和配对移除后的迟到请求。测试界面保存在调试应用缓存中。
-
-## 源码入口
-
-- [配对和加密订阅](app/src/main/java/dev/kvba/reader/Feed.kt) 与 [本机数据](app/src/main/java/dev/kvba/reader/Library.kt)
-- [文章解析](app/src/main/java/dev/kvba/reader/Issue.kt) 与 [原生阅读页](app/src/main/java/dev/kvba/reader/MainActivity.kt)
-- [后台检查](app/src/main/java/dev/kvba/reader/FeedService.kt) 与 [本机 RSS](app/src/main/java/dev/kvba/reader/Loopback.kt)
-- [单元测试](app/src/test/java/dev/kvba/reader/) 与 [设备测试](app/src/androidTest/java/dev/kvba/reader/)
+简报在手机上解密。配对码含密钥，本机 RSS 地址含凭证，请勿分享或截图发给别人。公开站点可见仓库名、提交时间和密文大小。移除配对会清理本机密钥和缓存，其他阅读器中的副本需要另行删除。
