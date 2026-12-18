@@ -27,7 +27,7 @@ adb -s $env:ANDROID_SERIAL shell am instrument -w dev.kvba.reader.lab.test/dev.k
 
 ### 与桌面端联调
 
-与桌面端联调时需要包含项目简报的 [Keep-Vibe-Brot-Away](https://github.com/InfiniteScope/Keep-Vibe-Brot-Away) 源码。下例假设两个仓库并排放置。可自行设置 `$desktop` 指向桌面仓库。桌面测试生成一个虚构配对码和十份密文。只将这些文件复制到 Android 测试资源目录。
+与桌面端联调时需要包含项目简报的 [Keep-Vibe-Brot-Away](https://github.com/InfiniteScope/Keep-Vibe-Brot-Away/tree/26701b5aff30b4b7ddbb5e68d641b9895825659b) 源码。下例假设两个仓库并排放置。可自行设置 `$desktop` 指向桌面仓库。桌面测试生成一个虚构配对码和十份密文。只将这些文件复制到 Android 测试资源目录。
 
 ```powershell
 $desktop = (Resolve-Path ..\Keep-Vibe-Brot-Away).Path

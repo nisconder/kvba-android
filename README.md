@@ -6,9 +6,11 @@
 
 ## 第一次使用
 
-需要 Android 8 或更高版本，以及带「项目简报 → 获取 RSS」的 [KVBA 桌面端](https://github.com/InfiniteScope/Keep-Vibe-Brot-Away)。本仓库暂未发布安装包。如果你手头已有「KVBA 简报」APK，可以直接安装，也可以[从源码构建](docs/development.md#构建)。
+适用于 Android 8 及以上版本。已有「KVBA 简报」APK 可以直接安装。这里暂未发布安装包，没有 APK 时可按[构建指南](docs/development.md#构建)生成。
 
-1. **在电脑上**打开「项目简报 → 获取 RSS」。按提示设置独立的 GitHub Pages 站点，检查要发布的项目别名和内容预览，再确认开启加密同步。
+**先看电脑上有没有「项目简报 → 获取 RSS」。** 早期桌面安装包没有这个入口。找不到时，请使用[支持手机配对的桌面版本](https://github.com/InfiniteScope/Keep-Vibe-Brot-Away/tree/26701b5aff30b4b7ddbb5e68d641b9895825659b)，按页面里的「本地运行说明」启动。
+
+1. **在电脑上**打开「项目简报 → 获取 RSS」。按[手机配对指南](https://github.com/InfiniteScope/Keep-Vibe-Brot-Away/blob/26701b5aff30b4b7ddbb5e68d641b9895825659b/docs/briefings.md#在手机上直接阅读)设置独立的 GitHub Pages 站点，检查要发布的项目别名和内容预览，再确认开启加密同步。
 2. **在手机上**打开「KVBA 简报」，点「扫码配对并开启订阅」，扫描电脑上显示的配对码。相机不可用时选择「输入配对码」。
 3. 看到项目名后点「刷新」。如果刚刚开启同步，可能需要等站点部署完成。列表为空时，也可能是这一轮还没有需要发送的内容。
 
