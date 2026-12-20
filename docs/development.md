@@ -27,21 +27,31 @@ adb -s $env:ANDROID_SERIAL shell am instrument -w dev.kvba.reader.lab.test/dev.k
 
 ### 与桌面端联调
 
-与桌面端联调时需要包含项目简报的 [Keep-Vibe-Brot-Away](https://github.com/InfiniteScope/Keep-Vibe-Brot-Away/tree/26701b5aff30b4b7ddbb5e68d641b9895825659b) 源码。下例假设两个仓库并排放置。可自行设置 `$desktop` 指向桌面仓库。桌面测试生成一个虚构配对码和十份密文。只将这些文件复制到 Android 测试资源目录。
+与桌面端联调时需要包含项目简报的 [Keep-Vibe-Brot-Away](https://github.com/InfiniteScope/Keep-Vibe-Brot-Away/tree/21adc0555f614031c0aef689d6cd1b97d272d9a8) 源码。下例假设两个仓库并排放置。可自行设置 `$desktop` 指向桌面仓库。桌面测试生成一个虚构配对码和十份密文。下例在独立目录生成样本，保留桌面端原有的测试配对。请在干净的安卓检出中运行，已有样本时可直接复用原测试包或换一个检出目录。
 
 ```powershell
 $desktop = (Resolve-Path ..\Keep-Vibe-Brot-Away).Path
-cargo test --manifest-path "$desktop/src-tauri/Cargo.toml" --locked --lib briefing::pages::tests::android_editions -- --ignored --exact
-if ($LASTEXITCODE) { throw '样本生成失败' }
-$fixtures = New-Item -ItemType Directory -Force -Path app/build/reader-fixture
+$source = Join-Path $desktop ('.kvba/verification/reader-' + [guid]::NewGuid().ToString('N'))
+$previous = $env:KVBA_READER_FIXTURE
+try {
+    $env:KVBA_READER_FIXTURE = $source
+    cargo test --manifest-path "$desktop/src-tauri/Cargo.toml" --locked --lib briefing::pages::tests::android_editions -- --ignored --exact
+    if ($LASTEXITCODE) { throw '样本生成失败' }
+} finally {
+    $env:KVBA_READER_FIXTURE = $previous
+}
 $names = @('example.code') + (1..10 | ForEach-Object { "example-$_.json" })
 foreach ($name in $names) {
-    Copy-Item -LiteralPath "$desktop/src-tauri/target/reader-fixture/$name" -Destination $fixtures.FullName -ErrorAction Stop
+    if (!(Test-Path -LiteralPath "$source/$name" -PathType Leaf)) { throw "缺少样本 $name" }
+}
+$fixtures = New-Item -ItemType Directory -Path app/build/reader-fixture -ErrorAction Stop
+foreach ($name in $names) {
+    Copy-Item -LiteralPath "$source/$name" -Destination $fixtures.FullName -ErrorAction Stop
 }
 .\gradlew.bat :app:assembleDebugAndroidTest
 ```
 
-先完成上面的设备准备，样本更新后重新安装测试 APK。样本仅打入 `androidTest`。执行 `clean` 会清除样本。该流程不连接 Pages，也不需要真实频道。
+先完成上面的设备准备，样本更新后重新安装测试 APK。样本仅打入 `androidTest`。在安卓仓库执行 `clean` 会清除复制的样本。桌面端的独立目录仍保留本次生成的文件，请勿提交。该流程不连接 Pages，也不需要真实频道。
 
 ```powershell
 if ($env:ANDROID_SERIAL -notmatch '^emulator-\d+$') { throw '请指定测试模拟器' }
