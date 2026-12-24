@@ -159,7 +159,7 @@ class MainActivity : ComponentActivity() {
         }
         val entry = app.current
         val edition = entry?.edition
-        val story = edition?.issue?.stories?.find { it.id == article }
+        val story = article?.let { edition?.issue?.byId?.get(it) }
         if (app.ready) {
             article = story?.id
             if (entry == null) managing = false
@@ -250,7 +250,7 @@ class MainActivity : ComponentActivity() {
                 setTextIsSelectable(true)
             }
         }
-        if (s.correction()) issue.stories.find { s.id.startsWith(it.id + "-c") }?.let {
+        issue.originalOf(s)?.let {
             page.button("查看对应简报") { entry.mark(it.id, true); navigate(it.id) }
         }
     }

@@ -10,6 +10,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 internal class Issue(xml: ByteArray) {
     @JvmField val name: String
     @JvmField val stories: List<Story>
+    val byId: Map<String, Story>
 
     init {
         require(xml.size <= Feed.LIMIT)
@@ -24,14 +25,16 @@ internal class Issue(xml: ByteArray) {
         val items = channel.getElementsByTagName("item")
         require(name.isNotEmpty() && items.length <= 50)
         stories = List(items.length) { Story(items.item(it) as Element) }
-        require(stories.distinctBy { it.id }.size == stories.size)
+        byId = stories.associateBy { it.id }
+        require(byId.size == stories.size)
     }
 
     fun arrivals(previous: Issue?, read: Set<String>): List<Story> {
         if (previous == null) return emptyList()
-        val known = previous.stories.map { it.id }.toSet() + read
-        return stories.filter { it.id !in known && (it.pending() || it.digest()) }
+        return stories.filter { it.id !in previous.byId && it.id !in read && (it.pending() || it.digest()) }
     }
+
+    fun originalOf(story: Story) = if (story.correction()) byId[story.id.substringBeforeLast("-c")] else null
 
     class Story(item: Element) {
         val id = item.field("guid").also { require(it.matches(Regex("brief-[0-9a-f]{24}(-c[0-9]+)?"))) }

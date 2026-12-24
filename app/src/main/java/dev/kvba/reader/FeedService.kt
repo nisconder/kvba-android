@@ -28,7 +28,7 @@ internal fun Library.announce(e: Library.Entry, before: Issue, after: Issue) {
     if (!notices) return
     if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
     val project = e.feed.id
-    for (old in before.stories) if (after.stories.none { it.id == old.id && it.category == old.category })
+    for (old in before.stories) if (after.byId[old.id]?.category != old.category)
         clearNotice(project, old.id)
     if (render != null || !running) return
     for (s in after.arrivals(before, e.read())) {
