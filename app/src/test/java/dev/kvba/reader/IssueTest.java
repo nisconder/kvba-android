@@ -35,6 +35,19 @@ public class IssueTest {
         assertEquals(1, latest.arrivals(initial, java.util.Set.of(delta.get(0).getId())).size());
     }
 
+    @Test public void arrivalsKeepFeedOrderAndTreatCorrectionsAsDistinctStories() throws Exception {
+        var previous = parse(STORY);
+        var first = STORY.replace("567</guid>", "567-c1</guid>");
+        var second = STORY.replace("567</guid>", "567-c2</guid>");
+        var third = STORY.replace("567</guid>", "567-c3</guid>");
+        var latest = parse(second + first + third + STORY);
+        var seen = java.util.Set.of(latest.stories.get(1).getId(), "old-id");
+        for (var story : latest.stories) assertSame(story, latest.getById().get(story.getId()));
+        assertEquals(java.util.List.of(latest.stories.get(0), latest.stories.get(2)),
+                latest.arrivals(previous, seen));
+        assertTrue(previous.arrivals(latest, java.util.Set.of()).isEmpty());
+    }
+
     @Test public void localReaderPreservesOrderContentAndCorrection() throws Exception {
         assertTrue(parse("").stories.isEmpty());
         var issue = parse(STORY.replace("567</guid>", "567-c2</guid>") + STORY);
@@ -48,6 +61,15 @@ public class IssueTest {
         assertEquals("结果未知。", s.teaser());
         assertEquals("下一步　检查 <标题>。", s.paragraphs[1]);
         assertTrue(s.time > 0);
+    }
+
+    @Test public void correctionResolvesOnlyItsOwnBaseEvenWhenTheGuidStartsWithC() throws Exception {
+        var base = STORY.replace("brief-0", "brief-c");
+        var update = base.replace("567</guid>", "567-c12</guid>");
+        var issue = parse(STORY + update + base);
+        assertSame(issue.stories.get(2), issue.originalOf(issue.stories.get(1)));
+        assertNull(issue.originalOf(issue.stories.get(2)));
+        assertNull(parse(update).originalOf(issue.stories.get(1)));
     }
 
     @Test public void digestKeepsBothFactsButListsOnlyTheFirstImpact() throws Exception {

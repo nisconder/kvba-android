@@ -79,7 +79,7 @@ internal class Library : Application() {
         fun mark(id: String, seen: Boolean) {
             if (this !in entries) return
             if (seen) clearNotice(feed.id, id)
-            val ids = read().intersect(edition.issue.stories.map { it.id })
+            val ids = read().intersect(edition.issue.byId.keys)
             reading.edit { putStringSet(feed.id, if (seen) ids + id else ids - id) }
         }
 
