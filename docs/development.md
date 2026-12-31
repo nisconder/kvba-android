@@ -7,10 +7,17 @@
 使用 JDK 17 或 21、Android SDK 36，设置 `JAVA_HOME` 和 `ANDROID_HOME`。以下命令从本仓库根目录执行。Linux 和 macOS 用 `./gradlew`。
 
 ```powershell
-.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+.\gradlew.bat :app:lintReader :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
 ```
 
-调试包为 `app/build/outputs/apk/debug/app-debug.apk`。调试应用带 `.lab` 后缀，与正式配对隔离。CI 仅校验和构建调试包。发布前另行执行 `:app:assembleRelease` 并用本机独立密钥和 `apksigner` 签名。同签名覆盖安装才能保留配对。禁止提交密钥、口令、个人简报、APK 或签名配置。
+调试包为 `app/build/outputs/apk/debug/app-debug.apk`。调试应用带 `.lab` 后缀，与正式配对隔离。CI 核对调试和正式应用的清单，只构建调试包和对应的测试包。发布前另行执行 `:app:assembleRelease` 并用本机独立密钥和 `apksigner` 签名。同签名覆盖安装才能保留配对。禁止提交密钥、口令、个人简报、APK 或签名配置。
+
+### 阅读器专项检查
+
+单独运行 `:app:lintReader` 可以在安装前核对以下约定。CI 还会单独运行 Android 自带的 `:app:lintDebug`。
+
+- 检查合并后的清单。调试应用使用 `dev.kvba.reader.lab`，正式应用使用 `dev.kvba.reader`。两者都关闭应用备份，且不向其他应用导出 `FeedService`。若有冲突，请修改源清单或对应的构建配置，保留正常导出的启动页。
+- 检查各构建变体的资源目录。即使没有生成样本，`app/build/reader-fixture` 也只能作为设备测试的 assets 目录。此检查不扫描任意目录中被复制或改名的文件。
 
 ## 设备测试
 
