@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins {
     id "com.android.application"
     id "org.jetbrains.kotlin.android"
@@ -28,4 +30,45 @@ dependencies {
     implementation("com.journeyapps:zxing-android-embedded:4.3.0") { transitive = false }
     implementation "com.google.zxing:core:3.5.4"
     testImplementation "junit:junit:4.13.2"
+}
+
+// Inspect the effective variants, including library manifests and source-set overlays.
+def lintReader = tasks.register("lintReader") {
+    group = "verification"
+    description = "Check KVBA reader isolation and manifest settings."
+}
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    def name = variant.name
+    def manifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST.INSTANCE)
+    def assets = variant.sources.assets.all
+    def testAssets = variant.androidTest?.sources?.assets?.all
+    def fixture = layout.buildDirectory.dir("reader-fixture")
+    def debug = variant.buildType == "debug"
+    def expected = debug ? "dev.kvba.reader.lab" : "dev.kvba.reader"
+    lintReader.configure {
+        inputs.file(manifest)
+        doLast {
+            def file = manifest.get().asFile
+            def xml = new XmlSlurper().parse(file).declareNamespace(a: "http://schemas.android.com/apk/res/android")
+            def require = { ok, message ->
+                if (!ok) throw new GradleException("reader [${name}] ${message}")
+            }
+            require(xml.@package.text() == expected, "Expected ${expected} in ${file}, got ${xml.@package}")
+            def app = xml.application
+            require(app.'@a:allowBackup'.text() == "false", "Disable application backup in ${file}")
+            def rss = app.service.findAll { it.'@a:name'.text() == "dev.kvba.reader.FeedService" }
+            require(rss.size() == 1 && rss.'@a:exported'.text() == "false", "Keep FeedService private in ${file}")
+
+            // Validate the source roots even in clean CI checkouts with no pairing samples.
+            def samples = fixture.get().asFile.toPath().normalize()
+            def roots = { dirs -> dirs.get().flatten().collect { it.asFile.toPath().normalize() } }
+            require(!roots(assets).any { samples.startsWith(it) || it.startsWith(samples) },
+                "app/build.gradle: keep reader-fixture outside application assets")
+            if (debug) {
+                require(testAssets != null && roots(testAssets).contains(samples),
+                    "app/build.gradle: add reader-fixture to androidTest assets")
+            }
+            logger.lifecycle("reader [${name}] ${expected}: manifest and fixture roots OK")
+        }
+    }
 }
